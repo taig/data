@@ -2,11 +2,21 @@ package io.taig.data.circe
 
 import cats.syntax.all.*
 import io.circe.Json
+import io.circe.JsonNumber
 import io.circe.JsonObject
 import io.taig.data.Data
 
 import java.math.BigDecimal as JBigDecimal
 import java.math.BigInteger as JBigInteger
+
+extension (self: JsonNumber)
+  /** The nearest `Double`, but only if it is finite and has the same numeric value as this number, so that no digits are
+    * lost (trailing zeros, i.e. the scale, are not preserved). There is deliberately no `Float` counterpart: JSON has no
+    * single precision, and every `Float` is a `Double`.
+    */
+  private def toExactDouble: Option[Double] =
+    val candidate = self.toDouble
+    Option.when(candidate.isFinite && self.toBigDecimal.exists(_.compare(BigDecimal(candidate.toString)) == 0))(candidate)
 
 extension (self: Json)
   def toData: Data = self.fold(
@@ -15,10 +25,7 @@ extension (self: Json)
     jsonNumber = number =>
       number.toInt
         .orElse(number.toLong)
-        .orElse(number.toFloat.some.filter(value => value != Float.NegativeInfinity && value != Float.PositiveInfinity))
-        .orElse(
-          number.toDouble.some.filter(value => value != Double.NegativeInfinity && value != Double.PositiveInfinity)
-        )
+        .orElse(number.toExactDouble)
         .orElse(number.toBigInt.map(_.bigInteger))
         .orElse(number.toBigDecimal.map(_.bigDecimal))
         // last resort: no exact representation exists in any of the types above (e.g. the exponent
