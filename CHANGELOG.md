@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.0.5
+
+_2026-11-29_
+
+- **Stop narrowing decimal JSON numbers to Float in toData**  
+  `Json#toData` tried `Float` before `Double`, so any decimal beyond about
+  seven significant digits lost precision on a round trip through `Data`
+  (`52.390569` came back as `52.390568`). A number with a fraction or exponent
+  now becomes a `Double` only if that `Double` has the same value, and a
+  `BigDecimal` otherwise; integers still go to `Int`, `Long` and `BigInteger`.
+  No JSON number converts to `Float` any more, so code matching on a `Float`
+  for converted numbers needs to expect a `Double` instead.
+- Upgrade circe-core to 0.14.17
+- Upgrade zio-test to 2.1.27
+- Upgrade sbt to 2.1.1
+- Upgrade sbt-scalajs to 1.23.0
+- Upgrade sbt-houserules to 0.12.3
+
 ## 0.0.4
 
 _2026-09-02_
